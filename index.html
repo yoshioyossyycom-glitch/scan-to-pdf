@@ -2,210 +2,231 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>スキャン → PDF</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=DM+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=DM+Mono:wght@400;500&display=swap');
   :root {
     --bg:#0f0f11; --surface:#1a1a1f; --surface2:#242429; --border:#2e2e36;
-    --accent:#e8ff47; --accent2:#47d4ff; --text:#f0f0f0; --muted:#888; --danger:#ff5c5c;
+    --accent:#e8ff47; --accent2:#47d4ff; --text:#f0f0f0; --muted:#777; --danger:#ff5c5c;
   }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;}
 
-  header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--surface);}
-  header .logo{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;}
-  header h1{font-size:16px;font-weight:700;}
-  header .badge{margin-left:auto;font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);background:var(--surface2);padding:3px 8px;border-radius:4px;border:1px solid var(--border);}
+  /* ヘッダー */
+  header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface);position:sticky;top:0;z-index:10;}
+  header .logo{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:.15em;}
+  header h1{font-size:15px;font-weight:700;}
+  header .badge{margin-left:auto;font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);background:var(--surface2);padding:3px 7px;border-radius:4px;border:1px solid var(--border);}
 
-  main{flex:1;display:grid;grid-template-columns:1fr 300px;height:calc(100vh - 57px);}
+  /* メイン */
+  main{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px;max-width:600px;width:100%;margin:0 auto;}
 
-  /* 左 */
-  .preview-area{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:var(--bg);position:relative;overflow:hidden;}
-  .drop-zone{width:100%;max-width:540px;aspect-ratio:4/3;border:2px dashed var(--border);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.2s;background:var(--surface);}
-  .drop-zone:hover,.drop-zone.dragover{border-color:var(--accent);background:rgba(232,255,71,.04);}
-  .drop-zone .icon{font-size:48px;margin-bottom:12px;opacity:.5;}
+  /* ドロップゾーン */
+  .drop-zone{width:100%;aspect-ratio:4/3;border:2px dashed var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--surface);transition:.2s;}
+  .drop-zone.dragover{border-color:var(--accent);background:rgba(232,255,71,.04);}
+  .drop-zone .icon{font-size:44px;margin-bottom:10px;opacity:.5;}
   .drop-zone p{color:var(--muted);font-size:14px;text-align:center;line-height:1.8;}
   .drop-zone p strong{color:var(--accent);}
   #fileInput{display:none;}
 
-  .canvas-wrap{width:100%;max-width:540px;position:relative;display:none;}
-  .canvas-wrap.active{display:block;}
-  #previewCanvas{width:100%;border-radius:8px;display:block;background:#000;box-shadow:0 8px 40px rgba(0,0,0,.6);}
-  .canvas-overlay{position:absolute;top:8px;right:8px;display:flex;gap:6px;}
-  .canvas-overlay button{background:rgba(0,0,0,.7);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:.15s;}
-  .canvas-overlay button:hover{background:rgba(232,255,71,.15);}
-  .btn-accent{background:rgba(232,255,71,.15)!important;border-color:var(--accent)!important;color:var(--accent)!important;}
-  .btn-accent:hover{background:rgba(232,255,71,.28)!important;}
-  .btn-persp{background:rgba(71,212,255,.12)!important;border-color:var(--accent2)!important;color:var(--accent2)!important;}
-  .btn-persp:hover{background:rgba(71,212,255,.25)!important;}
+  /* プレビュー */
+  .preview-wrap{display:none;flex-direction:column;gap:12px;}
+  .preview-wrap.active{display:flex;}
+  .img-container{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 6px 30px rgba(0,0,0,.5);}
+  #previewCanvas{width:100%;display:block;}
+  .img-btns{position:absolute;top:8px;right:8px;display:flex;gap:6px;}
+  .img-btn{padding:6px 11px;border-radius:7px;font-size:12px;cursor:pointer;border:1px solid;backdrop-filter:blur(8px);font-family:'Noto Sans JP',sans-serif;background:rgba(0,0,0,.65);}
+  .img-btn-del{border-color:var(--border);color:var(--muted);}
+  .img-btn-del:hover{border-color:var(--danger);color:var(--danger);}
 
-  .pages-bar{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:540px;}
-  .page-thumb{width:54px;height:40px;border-radius:5px;object-fit:cover;border:2px solid var(--border);cursor:pointer;transition:.15s;}
+  /* ページバー */
+  .pages-bar{display:none;flex-wrap:wrap;gap:8px;}
+  .pages-bar.active{display:flex;}
+  .page-thumb{width:52px;height:38px;border-radius:5px;object-fit:cover;border:2px solid var(--border);cursor:pointer;transition:.15s;}
   .page-thumb.active{border-color:var(--accent);}
-  .page-thumb.add-btn{display:flex;align-items:center;justify-content:center;background:var(--surface2);border-style:dashed;font-size:20px;color:var(--muted);cursor:pointer;}
-  .page-thumb.add-btn:hover{color:var(--accent);border-color:var(--accent);}
-  .page-info{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:center;margin-top:8px;}
+  .add-thumb{width:52px;height:38px;border-radius:5px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted);cursor:pointer;}
+  .add-thumb:hover{border-color:var(--accent);color:var(--accent);}
 
-  /* 右 */
-  .panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
-  .panel-section{padding:16px 20px;border-bottom:1px solid var(--border);}
-  .panel-section h3{font-size:11px;font-family:'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
-  .ctrl-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
-  .ctrl-row label{font-size:12px;color:var(--muted);width:60px;flex-shrink:0;}
-  .ctrl-row input[type=range]{flex:1;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
-  .ctrl-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 6px rgba(232,255,71,.5);}
-  .ctrl-row .val{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent2);width:40px;text-align:right;}
-  .auto-btn{width:100%;padding:9px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;margin-bottom:8px;font-family:'Noto Sans JP',sans-serif;}
-  .auto-btn:hover{background:rgba(71,212,255,.1);border-color:var(--accent2);}
-  .auto-btn .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);animation:pulse 1.5s ease infinite;}
+  /* セクション */
+  .section{background:var(--surface);border-radius:12px;overflow:hidden;}
+  .section-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;cursor:pointer;border-bottom:1px solid transparent;transition:.15s;user-select:none;}
+  .section-header.open{border-bottom-color:var(--border);}
+  .section-title{font-size:12px;font-family:'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .section-arrow{font-size:11px;color:var(--muted);transition:transform .2s;}
+  .section-header.open .section-arrow{transform:rotate(180deg);}
+  .section-body{display:none;padding:14px 16px;flex-direction:column;gap:10px;}
+  .section-body.open{display:flex;}
+
+  /* スライダー行 */
+  .ctrl{display:flex;align-items:center;gap:10px;}
+  .ctrl label{font-size:12px;color:var(--muted);width:72px;flex-shrink:0;}
+  .ctrl input[type=range]{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
+  .ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(232,255,71,.4);}
+  .ctrl .val{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent2);width:42px;text-align:right;flex-shrink:0;}
+
+  /* 台形補正スライダー説明 */
+  .persp-hint{font-size:11px;color:var(--muted);line-height:1.7;padding:2px 0 4px;}
+  .persp-hint span{color:var(--accent2);}
+
+  /* ボタン群 */
+  .btn-row{display:flex;gap:8px;}
+  .btn{flex:1;padding:10px 8px;border-radius:9px;font-size:13px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;border:1px solid;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s;}
+  .btn-auto{background:rgba(71,212,255,.1);border-color:var(--accent2);color:var(--accent2);}
+  .btn-auto:hover{background:rgba(71,212,255,.2);}
+  .btn-reset{background:transparent;border-color:var(--border);color:var(--muted);}
+  .btn-reset:hover{border-color:var(--danger);color:var(--danger);}
+  .ai-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:pulse 1.5s infinite;}
   @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.7);}}
-  .reset-btn{width:100%;padding:7px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;cursor:pointer;transition:.15s;font-family:'Noto Sans JP',sans-serif;}
-  .reset-btn:hover{color:var(--danger);border-color:var(--danger);}
-  .select-wrap{margin-bottom:10px;}
-  .select-wrap label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px;}
-  .select-wrap select{width:100%;padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;outline:none;cursor:pointer;}
-  .pdf-btn{margin:16px;padding:13px;background:var(--accent);border:none;border-radius:10px;color:#0f0f11;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;font-family:'Noto Sans JP',sans-serif;}
-  .pdf-btn:hover{opacity:.88;transform:translateY(-1px);}
-  .pdf-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+  /* PDF保存ボタン */
+  .pdf-btn{width:100%;padding:15px;background:var(--accent);border:none;border-radius:12px;color:#0f0f11;font-size:16px;font-weight:700;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .pdf-btn:hover{opacity:.88;}
+  .pdf-btn:disabled{opacity:.35;cursor:not-allowed;}
 
   /* 処理中 */
-  .processing{position:fixed;inset:0;background:rgba(15,15,17,.85);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);}
+  .processing{position:fixed;inset:0;background:rgba(15,15,17,.88);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(6px);}
   .processing.show{display:flex;}
-  .processing .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:16px;}
+  .spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:14px;}
   @keyframes spin{to{transform:rotate(360deg);}}
   .processing p{color:var(--muted);font-size:14px;}
 
   /* トースト */
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:8px;font-size:13px;opacity:0;transition:.3s;z-index:200;white-space:nowrap;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;transition:.3s;z-index:300;white-space:nowrap;pointer-events:none;}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
   .toast.success{border-color:var(--accent);color:var(--accent);}
 
-  /* ── モーダル共通 ── */
-  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.25s;backdrop-filter:blur(6px);}
-  .modal-overlay.show{opacity:1;pointer-events:all;}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:min(92vw,700px);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;transform:scale(.95);transition:.25s;box-shadow:0 24px 80px rgba(0,0,0,.7);}
-  .modal-overlay.show .modal{transform:scale(1);}
-  .modal-header{display:flex;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);gap:10px;}
-  .modal-header h2{font-size:14px;font-weight:700;flex:1;}
-  .modal-close{background:var(--surface2);border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:6px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;}
-  .modal-close:hover{color:var(--danger);border-color:var(--danger);}
-  .modal-body{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:16px;background:#080809;position:relative;}
-  .modal-body::before{content:'';position:absolute;inset:0;background-image:linear-gradient(45deg,#1a1a1f 25%,transparent 25%),linear-gradient(-45deg,#1a1a1f 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a1a1f 75%),linear-gradient(-45deg,transparent 75%,#1a1a1f 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;opacity:.3;}
-  .modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;}
-  .modal-slider-row{display:flex;align-items:center;gap:12px;}
-  .modal-slider-row label{font-size:12px;color:var(--muted);width:40px;flex-shrink:0;}
-  .modal-slider-row input[type=range]{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
-  .modal-slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(232,255,71,.5);}
-  .modal-slider-row .mval{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent);width:44px;text-align:right;}
-  .modal-actions{display:flex;gap:8px;}
-  .modal-auto-btn{flex:1;padding:9px;background:rgba(71,212,255,.1);border:1px solid var(--accent2);border-radius:8px;color:var(--accent2);font-size:13px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s;}
-  .modal-auto-btn:hover{background:rgba(71,212,255,.2);}
-  .modal-apply-btn{flex:1;padding:9px;background:var(--accent);border:none;border-radius:8px;color:#0f0f11;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:.15s;}
-  .modal-apply-btn:hover{opacity:.85;}
-  #modalCanvas{max-width:100%;max-height:52vh;border-radius:4px;display:block;box-shadow:0 4px 24px rgba(0,0,0,.6);position:relative;z-index:1;}
-  .modal-guide{position:absolute;left:16px;right:16px;top:50%;height:1px;background:rgba(232,255,71,.2);pointer-events:none;z-index:2;}
-  .modal-guide::before,.modal-guide::after{content:'';position:absolute;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.5;}
-  .modal-guide::before{left:0;}.modal-guide::after{right:0;}
-
-  /* ── 台形補正モーダル専用 ── */
-  #perspModal .modal{width:min(96vw,800px);}
-  #perspCanvas{max-width:100%;max-height:60vh;display:block;position:relative;z-index:1;cursor:crosshair;touch-action:none;}
-  .persp-hint{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;padding:8px 0 0;}
-  .persp-hint strong{color:var(--accent2);}
-  .persp-reset-btn{padding:9px 16px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:.15s;}
-  .persp-reset-btn:hover{color:var(--text);border-color:var(--text);}
-
-  @media(max-width:700px){
-    main{grid-template-columns:1fr;grid-template-rows:1fr auto;height:auto;}
-    .panel{border-left:none;border-top:1px solid var(--border);}
-    .preview-area{min-height:60vw;}
-  }
+  /* PDF設定 */
+  .select-wrap{display:flex;flex-direction:column;gap:5px;}
+  .select-wrap label{font-size:12px;color:var(--muted);}
+  .select-wrap select{width:100%;padding:9px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;}
 </style>
 </head>
 <body>
 
 <header>
   <span class="logo">SCAN</span>
-  <h1>スキャン → PDF 変換</h1>
+  <h1>スキャン → PDF</h1>
   <span class="badge">ローカル処理</span>
 </header>
 
 <main>
-  <div class="preview-area">
-    <div class="drop-zone" id="dropZone">
-      <div class="icon">📄</div>
-      <p>ここに画像をドロップ<br>または<br><strong>タップして選択</strong></p>
-    </div>
-    <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="previewCanvas"></canvas>
-      <div class="canvas-overlay">
-        <button class="btn-accent" onclick="openRotModal()">🔍 傾き</button>
-        <button class="btn-persp" onclick="openPerspModal()">⬡ 台形補正</button>
-        <button onclick="deletePage()">🗑 削除</button>
-      </div>
-    </div>
-    <div class="pages-bar" id="pagesBar" style="display:none"></div>
-    <div class="page-info" id="pageInfo"></div>
+  <!-- ドロップゾーン -->
+  <div class="drop-zone" id="dropZone">
+    <div class="icon">📄</div>
+    <p>タップして画像を選択<br>または<br><strong>ドラッグ＆ドロップ</strong></p>
   </div>
 
-  <div class="panel">
-    <div class="panel-section">
-      <h3>傾き補正</h3>
-      <button class="auto-btn" onclick="autoRotate()">
-        <span class="ai-dot"></span>自動で傾きを補正する
-      </button>
-      <div class="ctrl-row">
-        <label>回転</label>
-        <input type="range" id="rotRange" min="-45" max="45" step="0.5" value="0" oninput="onRangeChange()">
+  <!-- プレビュー -->
+  <div class="preview-wrap" id="previewWrap">
+    <div class="img-container">
+      <canvas id="previewCanvas"></canvas>
+      <div class="img-btns">
+        <button class="img-btn img-btn-del" onclick="deletePage()">🗑 削除</button>
+      </div>
+    </div>
+    <div class="pages-bar" id="pagesBar"></div>
+  </div>
+
+  <!-- 傾き補正 -->
+  <div class="section" id="sec-rot">
+    <div class="section-header" onclick="toggleSection('rot')">
+      <span class="section-title">🔄 傾き補正</span>
+      <span class="section-arrow">▼</span>
+    </div>
+    <div class="section-body" id="body-rot">
+      <div class="btn-row">
+        <button class="btn btn-auto" onclick="autoRotate()"><span class="ai-dot"></span>自動補正</button>
+        <button class="btn btn-reset" onclick="resetRot()">↺ リセット</button>
+      </div>
+      <div class="ctrl">
+        <label>回転角度</label>
+        <input type="range" id="rotRange" min="-45" max="45" step="0.5" value="0" oninput="onCtrlChange()">
         <span class="val" id="rotVal">0°</span>
       </div>
-      <button class="reset-btn" onclick="resetTransform()">↺ リセット</button>
     </div>
-    <div class="panel-section">
-      <h3>明るさ・コントラスト</h3>
-      <div class="ctrl-row">
+  </div>
+
+  <!-- 台形補正 -->
+  <div class="section" id="sec-persp">
+    <div class="section-header" onclick="toggleSection('persp')">
+      <span class="section-title">⬡ 台形補正</span>
+      <span class="section-arrow">▼</span>
+    </div>
+    <div class="section-body" id="body-persp">
+      <p class="persp-hint">斜めから撮影した書類の歪みを補正します。<br><span>上下左右の広がり</span>をスライダーで調整してください。</p>
+      <div class="ctrl">
+        <label>上辺の広さ</label>
+        <input type="range" id="perspTop" min="-0.4" max="0.4" step="0.01" value="0" oninput="onCtrlChange()">
+        <span class="val" id="perspTopVal">0</span>
+      </div>
+      <div class="ctrl">
+        <label>下辺の広さ</label>
+        <input type="range" id="perspBottom" min="-0.4" max="0.4" step="0.01" value="0" oninput="onCtrlChange()">
+        <span class="val" id="perspBottomVal">0</span>
+      </div>
+      <div class="ctrl">
+        <label>左辺の広さ</label>
+        <input type="range" id="perspLeft" min="-0.4" max="0.4" step="0.01" value="0" oninput="onCtrlChange()">
+        <span class="val" id="perspLeftVal">0</span>
+      </div>
+      <div class="ctrl">
+        <label>右辺の広さ</label>
+        <input type="range" id="perspRight" min="-0.4" max="0.4" step="0.01" value="0" oninput="onCtrlChange()">
+        <span class="val" id="perspRightVal">0</span>
+      </div>
+      <button class="btn btn-reset" style="width:100%" onclick="resetPersp()">↺ 台形リセット</button>
+    </div>
+  </div>
+
+  <!-- 画質調整 -->
+  <div class="section" id="sec-color">
+    <div class="section-header" onclick="toggleSection('color')">
+      <span class="section-title">🎨 画質調整</span>
+      <span class="section-arrow">▼</span>
+    </div>
+    <div class="section-body" id="body-color">
+      <div class="ctrl">
         <label>明るさ</label>
-        <input type="range" id="brightRange" min="-100" max="100" step="1" value="0" oninput="onRangeChange()">
+        <input type="range" id="brightRange" min="-100" max="100" step="1" value="0" oninput="onCtrlChange()">
         <span class="val" id="brightVal">0</span>
       </div>
-      <div class="ctrl-row">
+      <div class="ctrl">
         <label>コントラスト</label>
-        <input type="range" id="contrastRange" min="-100" max="100" step="1" value="0" oninput="onRangeChange()">
+        <input type="range" id="contrastRange" min="-100" max="100" step="1" value="0" oninput="onCtrlChange()">
         <span class="val" id="contrastVal">0</span>
       </div>
-    </div>
-    <div class="panel-section">
-      <h3>フィルター</h3>
-      <div class="ctrl-row">
+      <div class="ctrl">
         <label>モノクロ</label>
-        <input type="range" id="grayRange" min="0" max="100" step="1" value="0" oninput="onRangeChange()">
+        <input type="range" id="grayRange" min="0" max="100" step="1" value="0" oninput="onCtrlChange()">
         <span class="val" id="grayVal">0%</span>
       </div>
-      <div class="ctrl-row">
-        <label>シャープ</label>
-        <input type="range" id="sharpRange" min="0" max="5" step="1" value="0" oninput="onRangeChange()">
-        <span class="val" id="sharpVal">0</span>
-      </div>
     </div>
-    <div class="panel-section">
-      <h3>PDF 設定</h3>
+  </div>
+
+  <!-- PDF設定 -->
+  <div class="section" id="sec-pdf">
+    <div class="section-header" onclick="toggleSection('pdf')">
+      <span class="section-title">📄 PDF設定</span>
+      <span class="section-arrow">▼</span>
+    </div>
+    <div class="section-body" id="body-pdf">
       <div class="select-wrap">
         <label>用紙サイズ</label>
         <select id="pageSize">
           <option value="a4">A4 (210 × 297 mm)</option>
           <option value="a3">A3 (297 × 420 mm)</option>
-          <option value="letter">Letter (215.9 × 279.4 mm)</option>
+          <option value="letter">Letter</option>
           <option value="fit">画像サイズに合わせる</option>
         </select>
       </div>
       <div class="select-wrap">
         <label>向き</label>
         <select id="pageOrient">
-          <option value="portrait">縦 (Portrait)</option>
-          <option value="landscape">横 (Landscape)</option>
           <option value="auto">自動判定</option>
+          <option value="portrait">縦</option>
+          <option value="landscape">横</option>
         </select>
       </div>
       <div class="select-wrap">
@@ -217,73 +238,26 @@
         </select>
       </div>
     </div>
-    <button class="pdf-btn" id="pdfBtn" onclick="exportPDF()" disabled>📥 PDFとして保存</button>
   </div>
+
+  <button class="pdf-btn" id="pdfBtn" onclick="exportPDF()" disabled>📥 PDFとして保存</button>
 </main>
 
 <div class="processing" id="processing"><div class="spinner"></div><p id="processingMsg">処理中...</p></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileInput" accept="image/*" multiple>
 
-<!-- 傾きモーダル -->
-<div class="modal-overlay" id="rotModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>🔍 傾きプレビュー</h2>
-      <button class="modal-close" onclick="closeRotModal()">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="modal-guide"></div>
-      <canvas id="modalCanvas"></canvas>
-    </div>
-    <div class="modal-footer">
-      <div class="modal-slider-row">
-        <label>回転</label>
-        <input type="range" id="modalRotRange" min="-45" max="45" step="0.5" value="0" oninput="onModalRotChange()">
-        <span class="mval" id="modalRotVal">0°</span>
-      </div>
-      <div class="modal-actions">
-        <button class="modal-auto-btn" onclick="modalAutoRotate()"><span class="ai-dot" style="background:var(--accent2)"></span>自動補正</button>
-        <button class="modal-apply-btn" onclick="applyRotAndClose()">✓ この角度で確定</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 台形補正モーダル -->
-<div class="modal-overlay" id="perspModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>⬡ 台形補正</h2>
-      <button class="modal-close" onclick="closePerspModal()">✕</button>
-    </div>
-    <div class="modal-body" style="flex-direction:column;gap:8px;">
-      <canvas id="perspCanvas"></canvas>
-      <p class="persp-hint">四隅の<strong>●ハンドル</strong>をドラッグして書類の角に合わせてください</p>
-    </div>
-    <div class="modal-footer">
-      <div class="modal-actions">
-        <button class="persp-reset-btn" onclick="resetPerspHandles()">↺ リセット</button>
-        <button class="modal-apply-btn" onclick="applyPerspAndClose()">✓ 台形補正を適用</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
 const { jsPDF } = window.jspdf;
 const pages = [];
 let currentPage = -1;
+let renderTimer = null;
 
 const dropZone = document.getElementById('dropZone');
-const canvasWrap = document.getElementById('canvasWrap');
+const previewWrap = document.getElementById('previewWrap');
 const canvas = document.getElementById('previewCanvas');
 const ctx = canvas.getContext('2d');
 const pagesBar = document.getElementById('pagesBar');
-const pageInfo = document.getElementById('pageInfo');
-const pdfBtn = document.getElementById('pdfBtn');
-const processingEl = document.getElementById('processing');
-const processingMsg = document.getElementById('processingMsg');
 
 // ── ファイル入力 ──
 dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
@@ -303,8 +277,8 @@ function loadImage(file) {
   reader.onload = e => {
     const img = new Image();
     img.onload = () => {
-      // perspPts: 台形補正の四隅（null=未設定）
-      pages.push({ img, rot:0, bright:0, contrast:0, gray:0, sharp:0, perspPts:null });
+      pages.push({ img, rot:0, bright:0, contrast:0, gray:0,
+        perspTop:0, perspBottom:0, perspLeft:0, perspRight:0 });
       updatePagesBar();
       selectPage(pages.length - 1);
     };
@@ -313,25 +287,26 @@ function loadImage(file) {
   reader.readAsDataURL(file);
 }
 
+// ── ページ管理 ──
 function updatePagesBar() {
-  pagesBar.style.display = pages.length ? 'flex' : 'none';
   pagesBar.innerHTML = '';
+  if (pages.length === 0) { pagesBar.classList.remove('active'); return; }
+  pagesBar.classList.add(pages.length > 1 ? 'active' : '');
   pages.forEach((p, i) => {
-    const thumb = document.createElement('canvas');
-    thumb.width = 108; thumb.height = 80;
-    thumb.className = 'page-thumb' + (i === currentPage ? ' active' : '');
-    const tc = thumb.getContext('2d');
-    const scale = Math.min(108/p.img.naturalWidth, 80/p.img.naturalHeight);
-    tc.drawImage(p.img, (108-p.img.naturalWidth*scale)/2, (80-p.img.naturalHeight*scale)/2, p.img.naturalWidth*scale, p.img.naturalHeight*scale);
-    thumb.onclick = () => selectPage(i);
-    pagesBar.appendChild(thumb);
+    const tc = document.createElement('canvas');
+    tc.width=104; tc.height=76;
+    tc.className = 'page-thumb' + (i===currentPage?' active':'');
+    const tctx = tc.getContext('2d');
+    const sc = Math.min(104/p.img.naturalWidth, 76/p.img.naturalHeight);
+    tctx.drawImage(p.img,(104-p.img.naturalWidth*sc)/2,(76-p.img.naturalHeight*sc)/2,p.img.naturalWidth*sc,p.img.naturalHeight*sc);
+    tc.onclick = () => selectPage(i);
+    pagesBar.appendChild(tc);
   });
   const add = document.createElement('div');
-  add.className = 'page-thumb add-btn'; add.textContent = '+';
+  add.className='add-thumb'; add.textContent='+';
   add.onclick = () => document.getElementById('fileInput').click();
   pagesBar.appendChild(add);
-  pageInfo.textContent = pages.length ? `${pages.length} ページ` : '';
-  pdfBtn.disabled = pages.length === 0;
+  document.getElementById('pdfBtn').disabled = false;
 }
 
 function selectPage(i) {
@@ -341,204 +316,198 @@ function selectPage(i) {
   document.getElementById('brightRange').value = p.bright;
   document.getElementById('contrastRange').value = p.contrast;
   document.getElementById('grayRange').value = p.gray;
-  document.getElementById('sharpRange').value = p.sharp;
+  document.getElementById('perspTop').value = p.perspTop;
+  document.getElementById('perspBottom').value = p.perspBottom;
+  document.getElementById('perspLeft').value = p.perspLeft;
+  document.getElementById('perspRight').value = p.perspRight;
   syncLabels();
   dropZone.style.display = 'none';
-  canvasWrap.classList.add('active');
-  renderPreview();
+  previewWrap.classList.add('active');
+  scheduleRender();
   updatePagesBar();
 }
 
 function deletePage() {
   if (currentPage < 0) return;
   pages.splice(currentPage, 1);
-  if (!pages.length) { currentPage=-1; dropZone.style.display=''; canvasWrap.classList.remove('active'); pdfBtn.disabled=true; }
-  else { currentPage = Math.min(currentPage, pages.length-1); selectPage(currentPage); }
+  if (!pages.length) {
+    currentPage=-1; dropZone.style.display=''; previewWrap.classList.remove('active');
+    document.getElementById('pdfBtn').disabled=true;
+  } else {
+    currentPage=Math.min(currentPage,pages.length-1); selectPage(currentPage);
+  }
   updatePagesBar();
 }
 
-// ── スライダー ──
-function onRangeChange() {
+// ── コントロール変更 ──
+function onCtrlChange() {
   if (currentPage < 0) return;
   const p = pages[currentPage];
   p.rot = +document.getElementById('rotRange').value;
   p.bright = +document.getElementById('brightRange').value;
   p.contrast = +document.getElementById('contrastRange').value;
   p.gray = +document.getElementById('grayRange').value;
-  p.sharp = +document.getElementById('sharpRange').value;
+  p.perspTop = +document.getElementById('perspTop').value;
+  p.perspBottom = +document.getElementById('perspBottom').value;
+  p.perspLeft = +document.getElementById('perspLeft').value;
+  p.perspRight = +document.getElementById('perspRight').value;
   syncLabels();
-  renderPreview();
+  scheduleRender();
 }
+
 function syncLabels() {
   document.getElementById('rotVal').textContent = document.getElementById('rotRange').value + '°';
   document.getElementById('brightVal').textContent = document.getElementById('brightRange').value;
   document.getElementById('contrastVal').textContent = document.getElementById('contrastRange').value;
   document.getElementById('grayVal').textContent = document.getElementById('grayRange').value + '%';
-  document.getElementById('sharpVal').textContent = document.getElementById('sharpRange').value;
-}
-function resetTransform() {
-  if (currentPage < 0) return;
-  const p = pages[currentPage];
-  p.rot=0; p.bright=0; p.contrast=0; p.gray=0; p.sharp=0; p.perspPts=null;
-  ['rotRange','brightRange','contrastRange','grayRange','sharpRange'].forEach(id => document.getElementById(id).value=0);
-  syncLabels(); renderPreview();
+  document.getElementById('perspTopVal').textContent = document.getElementById('perspTop').value;
+  document.getElementById('perspBottomVal').textContent = document.getElementById('perspBottom').value;
+  document.getElementById('perspLeftVal').textContent = document.getElementById('perspLeft').value;
+  document.getElementById('perspRightVal').textContent = document.getElementById('perspRight').value;
 }
 
-// ── 自動傾き補正 ──
-function autoRotate() {
-  if (currentPage < 0) return;
-  showProcessing('傾きを検出中...');
-  setTimeout(() => {
-    const angle = detectSkewAngle(pages[currentPage].img);
-    pages[currentPage].rot = angle;
-    document.getElementById('rotRange').value = angle;
-    syncLabels(); renderPreview(); hideProcessing();
-    showToast(`傾き補正: ${angle.toFixed(1)}°`, 'success');
-  }, 50);
+function resetRot() {
+  if (currentPage<0) return;
+  pages[currentPage].rot=0;
+  document.getElementById('rotRange').value=0; syncLabels(); scheduleRender();
+}
+function resetPersp() {
+  if (currentPage<0) return;
+  const p=pages[currentPage];
+  p.perspTop=p.perspBottom=p.perspLeft=p.perspRight=0;
+  ['perspTop','perspBottom','perspLeft','perspRight'].forEach(id=>document.getElementById(id).value=0);
+  syncLabels(); scheduleRender();
 }
 
-function detectSkewAngle(img) {
-  const W = Math.min(img.naturalWidth, 600), H = Math.min(img.naturalHeight, 600);
-  const sc = Math.min(W/img.naturalWidth, H/img.naturalHeight);
-  const tmp = document.createElement('canvas');
-  tmp.width = Math.floor(img.naturalWidth*sc); tmp.height = Math.floor(img.naturalHeight*sc);
-  const tc = tmp.getContext('2d'); tc.drawImage(img, 0, 0, tmp.width, tmp.height);
-  const id = tc.getImageData(0,0,tmp.width,tmp.height); const d = id.data;
-  const w = tmp.width, h = tmp.height;
-  const gray = new Float32Array(w*h);
-  for (let i=0;i<w*h;i++) gray[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
-  const gx=new Float32Array(w*h), gy=new Float32Array(w*h);
-  for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
-    const i=y*w+x;
-    gx[i]=-gray[i-w-1]+gray[i-w+1]-2*gray[i-1]+2*gray[i+1]-gray[i+w-1]+gray[i+w+1];
-    gy[i]=-gray[i-w-1]-2*gray[i-w]-gray[i-w+1]+gray[i+w-1]+2*gray[i+w]+gray[i+w+1];
-  }
-  const bins=180, hist=new Float32Array(bins);
-  for (let i=0;i<w*h;i++) {
-    const mag=Math.sqrt(gx[i]**2+gy[i]**2); if(mag<30) continue;
-    let angle=Math.atan2(gy[i],gx[i])*180/Math.PI;
-    angle=((angle+90)%180)-90; if(angle<-45||angle>45) continue;
-    const bin=Math.round((angle+45)*2); if(bin>=0&&bin<bins) hist[bin]+=mag;
-  }
-  let peakBin=0,peakVal=0;
-  for (let b=0;b<bins;b++) if(hist[b]>peakVal){peakVal=hist[b];peakBin=b;}
-  return Math.round(Math.max(-20,Math.min(20,-(peakBin/2-45)))*2)/2;
+// ── セクション開閉 ──
+function toggleSection(name) {
+  const header = document.querySelector(`#sec-${name} .section-header`);
+  const body = document.getElementById(`body-${name}`);
+  header.classList.toggle('open');
+  body.classList.toggle('open');
 }
 
-// ── レンダリング ──
+// ── レンダリング（遅延実行でiPhone負荷軽減） ──
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderPreview, 80);
+}
+
 function renderPreview() {
   if (currentPage < 0) return;
   const p = pages[currentPage];
-  renderToCtx(ctx, canvas, p.img, p.rot, p.bright, p.contrast, p.gray/100, p.sharp, p.perspPts);
+  const result = buildCanvas(p, 1200); // プレビューは最大1200px幅
+  canvas.width = result.width;
+  canvas.height = result.height;
+  ctx.drawImage(result, 0, 0);
 }
 
-function renderToCtx(dctx, dcanvas, img, rot, bright, contrast, gray, sharp, perspPts) {
-  // 台形補正済み画像を先に作る
-  let srcCanvas = img;
-  if (perspPts) {
-    srcCanvas = applyPerspectiveTransform(img, perspPts);
+// ── 画像合成（台形補正＋回転＋フィルター） ──
+function buildCanvas(p, maxSize) {
+  const img = p.img;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const sc = maxSize ? Math.min(1, maxSize/Math.max(iw,ih)) : 1;
+  const sw = Math.round(iw*sc), sh = Math.round(ih*sc);
+
+  // ① 台形補正（CSS transformで軽量処理）
+  const tmp = document.createElement('canvas');
+  tmp.width=sw; tmp.height=sh;
+  const tc = tmp.getContext('2d');
+  tc.drawImage(img,0,0,sw,sh);
+
+  // 台形変換（パラメータから4点を計算してソフトウェア変換）
+  const pt = p.perspTop, pb = p.perspBottom, pl = p.perspLeft, pr = p.perspRight;
+  const hasPerspective = pt!==0||pb!==0||pl!==0||pr!==0;
+  let srcCanvas = tmp;
+
+  if (hasPerspective) {
+    // 台形の4頂点（元画像の座標系）
+    const tl = {x: sw*(-pl+0),   y: sh*(-pt+0)};
+    const tr = {x: sw*(1-pr),    y: sh*(pt+0)};
+    const bl = {x: sw*(pl+0),    y: sh*(1+pb)};
+    const br = {x: sw*(1+pr),    y: sh*(1-pb)};
+    // より直感的に: 上辺を狭く/広く、下辺を狭く/広く
+    const tl2 = {x: sw*(0.5 - 0.5*(1+pt)), y: 0};
+    const tr2 = {x: sw*(0.5 + 0.5*(1+pt)), y: 0};
+    const bl2 = {x: sw*(0.5 - 0.5*(1+pb)), y: sh};
+    const br2 = {x: sw*(0.5 + 0.5*(1+pb)), y: sh};
+    const tl3 = {x: 0,  y: sh*(0.5 - 0.5*(1+pl))};
+    const bl3 = {x: 0,  y: sh*(0.5 + 0.5*(1+pl))};
+    const tr3 = {x: sw, y: sh*(0.5 - 0.5*(1+pr))};
+    const br3 = {x: sw, y: sh*(0.5 + 0.5*(1+pr))};
+
+    // 上下と左右を合成して四隅を決定
+    const tlF = {x:(tl2.x+tl3.x)/2, y:(tl2.y+tl3.y)/2};
+    const trF = {x:(tr2.x+tr3.x)/2, y:(tr2.y+tr3.y)/2};
+    const blF = {x:(bl2.x+bl3.x)/2, y:(bl2.y+bl3.y)/2};
+    const brF = {x:(br2.x+br3.x)/2, y:(br2.y+br3.y)/2};
+
+    srcCanvas = applyPerspective(tmp, sw, sh, tlF, trF, brF, blF);
   }
-  const rad = rot * Math.PI / 180;
+
+  // ② 回転
+  const rad = p.rot * Math.PI / 180;
   const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
-  const W = srcCanvas.width !== undefined ? srcCanvas.width : img.naturalWidth;
-  const H = srcCanvas.height !== undefined ? srcCanvas.height : img.naturalHeight;
-  const NW = W*cos + H*sin, NH = W*sin + H*cos;
-  dcanvas.width = NW; dcanvas.height = NH;
-  dctx.save();
-  dctx.translate(NW/2, NH/2);
-  dctx.rotate(rad);
-  dctx.drawImage(srcCanvas, -W/2, -H/2);
-  dctx.restore();
-  applyFiltersToCtx(dctx, NW, NH, bright, contrast, gray, sharp);
-}
+  const rw = srcCanvas.width, rh = srcCanvas.height;
+  const outW = rw*cos + rh*sin, outH = rw*sin + rh*cos;
+  const out = document.createElement('canvas');
+  out.width=Math.round(outW); out.height=Math.round(outH);
+  const octx = out.getContext('2d');
+  octx.translate(out.width/2, out.height/2);
+  octx.rotate(rad);
+  octx.drawImage(srcCanvas, -rw/2, -rh/2);
+  octx.setTransform(1,0,0,1,0,0);
 
-function applyFiltersToCtx(dctx, w, h, bright, contrast, gray, sharp) {
-  const idata = dctx.getImageData(0,0,w,h), d = idata.data;
-  const cf = (259*(contrast+255))/(255*(259-contrast));
-  for (let i=0;i<d.length;i+=4) {
-    let r=d[i],g=d[i+1],b=d[i+2];
-    r+=bright;g+=bright;b+=bright;
-    r=cf*(r-128)+128;g=cf*(g-128)+128;b=cf*(b-128)+128;
-    if(gray>0){const lum=.299*r+.587*g+.114*b;r+=(lum-r)*gray;g+=(lum-g)*gray;b+=(lum-b)*gray;}
-    d[i]=Math.max(0,Math.min(255,r));d[i+1]=Math.max(0,Math.min(255,g));d[i+2]=Math.max(0,Math.min(255,b));
+  // ③ フィルター（明るさ・コントラスト・グレースケール）
+  if (p.bright!==0 || p.contrast!==0 || p.gray!==0) {
+    applyFilters(octx, out.width, out.height, p.bright, p.contrast, p.gray/100);
   }
-  dctx.putImageData(idata,0,0);
-  if(sharp>0) applySharpness(dctx,w,h,sharp);
+  return out;
 }
 
-function applySharpness(dctx,w,h,amount) {
-  const src=dctx.getImageData(0,0,w,h), out=dctx.createImageData(w,h);
-  const s=src.data,o=out.data, a=amount*.3;
-  const k=[-1,-1,-1,-1,8+1/a,-1,-1,-1,-1], f=1/(1/a);
-  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
-    const idx=(y*w+x)*4;
-    for(let c=0;c<3;c++){
-      let sum=0;
-      for(let ky=-1;ky<=1;ky++) for(let kx=-1;kx<=1;kx++) sum+=s[((y+ky)*w+(x+kx))*4+c]*k[(ky+1)*3+(kx+1)];
-      o[idx+c]=Math.max(0,Math.min(255,sum*f));
-    }
-    o[idx+3]=s[idx+3];
-  }
-  dctx.putImageData(out,0,0);
-}
-
-// ── 台形補正（射影変換） ──
-function applyPerspectiveTransform(img, pts) {
-  // pts: [{x,y}×4] 左上・右上・右下・左下（元画像座標）
-  const [tl,tr,br,bl] = pts;
-  const outW = Math.max(Math.hypot(tr.x-tl.x,tr.y-tl.y), Math.hypot(br.x-bl.x,br.y-bl.y));
-  const outH = Math.max(Math.hypot(bl.x-tl.x,bl.y-tl.y), Math.hypot(br.x-tr.x,br.y-tr.y));
-  const W = Math.round(outW), H = Math.round(outH);
+// 射影変換（ピクセルサンプリング）- 低解像度で高速化
+function applyPerspective(src, sw, sh, tl, tr, br, bl) {
+  const outW=sw, outH=sh;
   const dst = document.createElement('canvas');
-  dst.width = W; dst.height = H;
+  dst.width=outW; dst.height=outH;
   const dctx = dst.getContext('2d');
 
-  // 逆射影変換行列を計算してピクセルごとにサンプリング
-  // src点: tl,tr,br,bl → dst点: (0,0),(W,0),(W,H),(0,H)
   const M = computeHomography(
-    [{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}],
+    [{x:0,y:0},{x:outW,y:0},{x:outW,y:outH},{x:0,y:outH}],
     [tl,tr,br,bl]
   );
-  if (!M) { dctx.drawImage(img,0,0); return dst; }
+  if (!M) { dctx.drawImage(src,0,0); return dst; }
 
-  // 元画像をオフスクリーンに描画
-  const src = document.createElement('canvas');
-  src.width=img.naturalWidth; src.height=img.naturalHeight;
-  src.getContext('2d').drawImage(img,0,0);
-  const srcData = src.getContext('2d').getImageData(0,0,src.width,src.height).data;
-  const outData = dctx.createImageData(W,H);
+  const srcData = src.getContext('2d').getImageData(0,0,sw,sh).data;
+  const outData = dctx.createImageData(outW,outH);
   const od = outData.data;
 
-  for (let dy=0;dy<H;dy++) for (let dx=0;dx<W;dx++) {
-    const {x:sx,y:sy} = applyH(M,dx,dy);
-    const ix=Math.round(sx), iy=Math.round(sy);
-    if(ix<0||ix>=src.width||iy<0||iy>=src.height) continue;
-    const si=(iy*src.width+ix)*4, di=(dy*W+dx)*4;
-    od[di]=srcData[si];od[di+1]=srcData[si+1];od[di+2]=srcData[si+2];od[di+3]=srcData[si+3];
+  for (let dy=0;dy<outH;dy++) {
+    for (let dx=0;dx<outW;dx++) {
+      const {x:sx,y:sy} = applyH(M,dx,dy);
+      const ix=Math.round(sx), iy=Math.round(sy);
+      if(ix<0||ix>=sw||iy<0||iy>=sh) continue;
+      const si=(iy*sw+ix)*4, di=(dy*outW+dx)*4;
+      od[di]=srcData[si]; od[di+1]=srcData[si+1]; od[di+2]=srcData[si+2]; od[di+3]=255;
+    }
   }
   dctx.putImageData(outData,0,0);
   return dst;
 }
 
 function computeHomography(src4, dst4) {
-  // 8点から射影変換行列（3×3）をDLTで解く
-  const A = [], b = [];
-  for (let i=0;i<4;i++) {
+  const A=[], b=[];
+  for(let i=0;i<4;i++){
     const sx=src4[i].x,sy=src4[i].y,dx=dst4[i].x,dy=dst4[i].y;
-    A.push([-sx,-sy,-1,0,0,0,sx*dx,sy*dx]);
-    b.push(dx);
-    A.push([0,0,0,-sx,-sy,-1,sx*dy,sy*dy]);
-    b.push(dy);
+    A.push([-sx,-sy,-1,0,0,0,sx*dx,sy*dx]); b.push(dx);
+    A.push([0,0,0,-sx,-sy,-1,sx*dy,sy*dy]); b.push(dy);
   }
-  const h = solveLinear8(A,b);
+  const h=solveLinear8(A,b);
   if(!h) return null;
   return [[h[0],h[1],h[2]],[h[3],h[4],h[5]],[h[6],h[7],1]];
 }
-
-function solveLinear8(A,b) {
-  // ガウス消去法
-  const n=8;
-  const M = A.map((row,i)=>[...row,b[i]]);
+function solveLinear8(A,b){
+  const n=8, M=A.map((row,i)=>[...row,b[i]]);
   for(let col=0;col<n;col++){
     let maxRow=col;
     for(let row=col+1;row<n;row++) if(Math.abs(M[row][col])>Math.abs(M[maxRow][col])) maxRow=row;
@@ -557,266 +526,115 @@ function solveLinear8(A,b) {
   }
   return x;
 }
-
-function applyH(M,x,y) {
+function applyH(M,x,y){
   const w=M[2][0]*x+M[2][1]*y+M[2][2];
-  return { x:(M[0][0]*x+M[0][1]*y+M[0][2])/w, y:(M[1][0]*x+M[1][1]*y+M[1][2])/w };
+  return{x:(M[0][0]*x+M[0][1]*y+M[0][2])/w, y:(M[1][0]*x+M[1][1]*y+M[1][2])/w};
 }
 
-// ── 傾きモーダル ──
-const modalCanvas = document.getElementById('modalCanvas');
-const modalCtx = modalCanvas.getContext('2d');
-let modalTempRot = 0;
-
-function openRotModal() {
-  if (currentPage < 0) return;
-  modalTempRot = pages[currentPage].rot;
-  document.getElementById('modalRotRange').value = modalTempRot;
-  document.getElementById('modalRotVal').textContent = modalTempRot + '°';
-  renderModalRot(modalTempRot);
-  document.getElementById('rotModal').classList.add('show');
-}
-function closeRotModal() { document.getElementById('rotModal').classList.remove('show'); }
-function onModalRotChange() {
-  modalTempRot = +document.getElementById('modalRotRange').value;
-  document.getElementById('modalRotVal').textContent = modalTempRot + '°';
-  renderModalRot(modalTempRot);
-}
-function renderModalRot(rot) {
-  if (currentPage < 0) return;
-  const p = pages[currentPage];
-  renderToCtx(modalCtx, modalCanvas, p.img, rot, p.bright, p.contrast, p.gray/100, p.sharp, p.perspPts);
-}
-function modalAutoRotate() {
-  const angle = detectSkewAngle(pages[currentPage].img);
-  modalTempRot = angle;
-  document.getElementById('modalRotRange').value = angle;
-  document.getElementById('modalRotVal').textContent = angle.toFixed(1) + '°';
-  renderModalRot(angle);
-}
-function applyRotAndClose() {
-  pages[currentPage].rot = modalTempRot;
-  document.getElementById('rotRange').value = modalTempRot;
-  syncLabels(); renderPreview(); closeRotModal();
-  showToast(`傾き ${modalTempRot}° で確定`, 'success');
-}
-document.getElementById('rotModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeRotModal(); });
-
-// ── 台形補正モーダル ──
-const perspCanvas = document.getElementById('perspCanvas');
-const perspCtx = perspCanvas.getContext('2d');
-let perspHandles = []; // [{x,y}×4] キャンバス表示座標
-let perspDragging = -1;
-let perspScale = 1;
-let perspImgW = 0, perspImgH = 0;
-const HANDLE_R = 14;
-
-function defaultHandles(w, h) {
-  const m = Math.min(w,h) * 0.08;
-  return [{x:m,y:m},{x:w-m,y:m},{x:w-m,y:h-m},{x:m,y:h-m}];
-}
-
-function openPerspModal() {
-  if (currentPage < 0) return;
-  const p = pages[currentPage];
-  // モーダル表示後にサイズ確定
-  document.getElementById('perspModal').classList.add('show');
-  setTimeout(() => {
-    const maxW = perspCanvas.parentElement.clientWidth - 32;
-    const maxH = Math.floor(window.innerHeight * 0.55);
-    const scW = maxW / p.img.naturalWidth;
-    const scH = maxH / p.img.naturalHeight;
-    perspScale = Math.min(scW, scH, 1);
-    perspImgW = Math.round(p.img.naturalWidth * perspScale);
-    perspImgH = Math.round(p.img.naturalHeight * perspScale);
-    perspCanvas.width = perspImgW;
-    perspCanvas.height = perspImgH;
-
-    // 既存ハンドルを復元またはデフォルト
-    if (p.perspPts) {
-      perspHandles = p.perspPts.map(pt => ({x: pt.x*perspScale, y: pt.y*perspScale}));
-    } else {
-      perspHandles = defaultHandles(perspImgW, perspImgH);
-    }
-    drawPerspCanvas();
-  }, 50);
-}
-
-function closePerspModal() { document.getElementById('perspModal').classList.remove('show'); }
-
-function resetPerspHandles() {
-  perspHandles = defaultHandles(perspImgW, perspImgH);
-  if (currentPage >= 0) pages[currentPage].perspPts = null;
-  drawPerspCanvas();
-}
-
-function drawPerspCanvas() {
-  const p = pages[currentPage];
-  perspCtx.clearRect(0,0,perspCanvas.width,perspCanvas.height);
-  perspCtx.drawImage(p.img, 0, 0, perspImgW, perspImgH);
-
-  // 半透明オーバーレイ（外側を暗く）
-  perspCtx.save();
-  perspCtx.fillStyle = 'rgba(0,0,0,0.45)';
-  perspCtx.fillRect(0,0,perspImgW,perspImgH);
-  // 四角形の内側を切り抜き
-  perspCtx.beginPath();
-  perspCtx.moveTo(perspHandles[0].x, perspHandles[0].y);
-  perspCtx.lineTo(perspHandles[1].x, perspHandles[1].y);
-  perspCtx.lineTo(perspHandles[2].x, perspHandles[2].y);
-  perspCtx.lineTo(perspHandles[3].x, perspHandles[3].y);
-  perspCtx.closePath();
-  perspCtx.globalCompositeOperation = 'destination-out';
-  perspCtx.fill();
-  perspCtx.restore();
-
-  // 枠線
-  perspCtx.beginPath();
-  perspCtx.moveTo(perspHandles[0].x, perspHandles[0].y);
-  perspCtx.lineTo(perspHandles[1].x, perspHandles[1].y);
-  perspCtx.lineTo(perspHandles[2].x, perspHandles[2].y);
-  perspCtx.lineTo(perspHandles[3].x, perspHandles[3].y);
-  perspCtx.closePath();
-  perspCtx.strokeStyle = '#e8ff47';
-  perspCtx.lineWidth = 2;
-  perspCtx.setLineDash([6,3]);
-  perspCtx.stroke();
-  perspCtx.setLineDash([]);
-
-  // 対角線
-  perspCtx.beginPath();
-  perspCtx.moveTo(perspHandles[0].x,perspHandles[0].y);
-  perspCtx.lineTo(perspHandles[2].x,perspHandles[2].y);
-  perspCtx.moveTo(perspHandles[1].x,perspHandles[1].y);
-  perspCtx.lineTo(perspHandles[3].x,perspHandles[3].y);
-  perspCtx.strokeStyle='rgba(232,255,71,0.25)';
-  perspCtx.lineWidth=1;
-  perspCtx.stroke();
-
-  // ハンドル（●）
-  const labels = ['TL','TR','BR','BL'];
-  perspHandles.forEach((h,i)=>{
-    perspCtx.beginPath();
-    perspCtx.arc(h.x,h.y,HANDLE_R,0,Math.PI*2);
-    perspCtx.fillStyle = perspDragging===i ? '#fff' : '#e8ff47';
-    perspCtx.fill();
-    perspCtx.strokeStyle='#0f0f11'; perspCtx.lineWidth=2;
-    perspCtx.stroke();
-    perspCtx.fillStyle='#0f0f11';
-    perspCtx.font='bold 9px DM Mono,monospace';
-    perspCtx.textAlign='center'; perspCtx.textBaseline='middle';
-    perspCtx.fillText(labels[i],h.x,h.y);
-  });
-}
-
-function getCanvasPos(e) {
-  const rect = perspCanvas.getBoundingClientRect();
-  const scaleX = perspCanvas.width / rect.width;
-  const scaleY = perspCanvas.height / rect.height;
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  return { x:(clientX-rect.left)*scaleX, y:(clientY-rect.top)*scaleY };
-}
-
-function findHandle(pos) {
-  for (let i=0;i<4;i++) {
-    const d = Math.hypot(perspHandles[i].x-pos.x, perspHandles[i].y-pos.y);
-    if (d < HANDLE_R+8) return i;
+function applyFilters(dctx, w, h, bright, contrast, gray) {
+  const idata=dctx.getImageData(0,0,w,h), d=idata.data;
+  const cf=(259*(contrast+255))/(255*(259-contrast));
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i],g=d[i+1],b=d[i+2];
+    r+=bright;g+=bright;b+=bright;
+    r=cf*(r-128)+128;g=cf*(g-128)+128;b=cf*(b-128)+128;
+    if(gray>0){const lum=.299*r+.587*g+.114*b;r+=(lum-r)*gray;g+=(lum-g)*gray;b+=(lum-b)*gray;}
+    d[i]=Math.max(0,Math.min(255,r));d[i+1]=Math.max(0,Math.min(255,g));d[i+2]=Math.max(0,Math.min(255,b));
   }
-  return -1;
+  dctx.putImageData(idata,0,0);
 }
 
-perspCanvas.addEventListener('mousedown', e => {
-  const pos = getCanvasPos(e);
-  perspDragging = findHandle(pos);
-  if(perspDragging>=0) e.preventDefault();
-});
-perspCanvas.addEventListener('mousemove', e => {
-  if(perspDragging<0) return;
-  const pos = getCanvasPos(e);
-  perspHandles[perspDragging].x = Math.max(0,Math.min(perspImgW,pos.x));
-  perspHandles[perspDragging].y = Math.max(0,Math.min(perspImgH,pos.y));
-  drawPerspCanvas();
-});
-perspCanvas.addEventListener('mouseup', () => { perspDragging=-1; drawPerspCanvas(); });
-perspCanvas.addEventListener('touchstart', e => {
-  const pos = getCanvasPos(e);
-  perspDragging = findHandle(pos);
-  if(perspDragging>=0) e.preventDefault();
-},{passive:false});
-perspCanvas.addEventListener('touchmove', e => {
-  if(perspDragging<0) return;
-  e.preventDefault();
-  const pos = getCanvasPos(e);
-  perspHandles[perspDragging].x = Math.max(0,Math.min(perspImgW,pos.x));
-  perspHandles[perspDragging].y = Math.max(0,Math.min(perspImgH,pos.y));
-  drawPerspCanvas();
-},{passive:false});
-perspCanvas.addEventListener('touchend', () => { perspDragging=-1; drawPerspCanvas(); });
-
-function applyPerspAndClose() {
-  if(currentPage<0) return;
-  // スクリーン座標→元画像座標に変換して保存
-  pages[currentPage].perspPts = perspHandles.map(h=>({x:h.x/perspScale, y:h.y/perspScale}));
-  renderPreview();
-  closePerspModal();
-  showToast('台形補正を適用しました', 'success');
+// ── 自動傾き補正 ──
+function autoRotate() {
+  if (currentPage<0) return;
+  showProcessing('傾きを検出中...');
+  setTimeout(()=>{
+    const angle = detectSkewAngle(pages[currentPage].img);
+    pages[currentPage].rot = angle;
+    document.getElementById('rotRange').value = angle;
+    syncLabels(); scheduleRender(); hideProcessing();
+    showToast(`傾き補正: ${angle.toFixed(1)}°`, 'success');
+  },50);
 }
-document.getElementById('perspModal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closePerspModal(); });
+function detectSkewAngle(img){
+  const W=Math.min(img.naturalWidth,400),H=Math.min(img.naturalHeight,400);
+  const sc=Math.min(W/img.naturalWidth,H/img.naturalHeight);
+  const tmp=document.createElement('canvas');
+  tmp.width=Math.floor(img.naturalWidth*sc);tmp.height=Math.floor(img.naturalHeight*sc);
+  tmp.getContext('2d').drawImage(img,0,0,tmp.width,tmp.height);
+  const id=tmp.getContext('2d').getImageData(0,0,tmp.width,tmp.height),d=id.data;
+  const w=tmp.width,h=tmp.height;
+  const gray=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++) gray[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const gx=new Float32Array(w*h),gy=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    gx[i]=-gray[i-w-1]+gray[i-w+1]-2*gray[i-1]+2*gray[i+1]-gray[i+w-1]+gray[i+w+1];
+    gy[i]=-gray[i-w-1]-2*gray[i-w]-gray[i-w+1]+gray[i+w-1]+2*gray[i+w]+gray[i+w+1];
+  }
+  const bins=180,hist=new Float32Array(bins);
+  for(let i=0;i<w*h;i++){
+    const mag=Math.sqrt(gx[i]**2+gy[i]**2);if(mag<30)continue;
+    let angle=Math.atan2(gy[i],gx[i])*180/Math.PI;
+    angle=((angle+90)%180)-90;if(angle<-45||angle>45)continue;
+    const bin=Math.round((angle+45)*2);if(bin>=0&&bin<bins)hist[bin]+=mag;
+  }
+  let peakBin=0,peakVal=0;
+  for(let b=0;b<bins;b++) if(hist[b]>peakVal){peakVal=hist[b];peakBin=b;}
+  return Math.round(Math.max(-20,Math.min(20,-(peakBin/2-45)))*2)/2;
+}
 
 // ── PDF書き出し ──
 async function exportPDF() {
-  if (!pages.length) return;
+  if(!pages.length) return;
   showProcessing('PDF を生成中...');
-  const pageSizeKey = document.getElementById('pageSize').value;
-  const orientPref = document.getElementById('pageOrient').value;
-  const quality = +document.getElementById('quality').value;
-  await new Promise(r=>setTimeout(r,50));
+  const pageSizeKey=document.getElementById('pageSize').value;
+  const orientPref=document.getElementById('pageOrient').value;
+  const quality=+document.getElementById('quality').value;
+  await new Promise(r=>setTimeout(r,60));
   try {
-    let pdf = null;
-    for (let i=0;i<pages.length;i++) {
-      processingMsg.textContent = `PDF を生成中... (${i+1}/${pages.length})`;
-      const p = pages[i];
-      const tc = document.createElement('canvas');
-      const tc2d = tc.getContext('2d');
-      renderToCtx(tc2d, tc, p.img, p.rot, p.bright, p.contrast, p.gray/100, p.sharp, p.perspPts);
-      const dataURL = tc.toDataURL('image/jpeg', quality);
-      const imgW=tc.width, imgH=tc.height;
-      let orient = orientPref;
-      if(orient==='auto') orient = imgW>=imgH ? 'landscape':'portrait';
+    let pdf=null;
+    for(let i=0;i<pages.length;i++){
+      processingMsg.textContent=`PDF を生成中... (${i+1}/${pages.length})`;
+      await new Promise(r=>setTimeout(r,10));
+      const p=pages[i];
+      const tc=buildCanvas(p,0); // フル解像度
+      const dataURL=tc.toDataURL('image/jpeg',quality);
+      const imgW=tc.width,imgH=tc.height;
+      let orient=orientPref==='auto'?(imgW>=imgH?'landscape':'portrait'):orientPref;
       let docW,docH;
       if(pageSizeKey==='fit'){docW=imgW*.2645;docH=imgH*.2645;}
       else{const sz={a4:[210,297],a3:[297,420],letter:[215.9,279.4]};[docW,docH]=sz[pageSizeKey];if(orient==='landscape')[docW,docH]=[docH,docW];}
       if(!pdf) pdf=new jsPDF({orientation:docW>docH?'landscape':'portrait',unit:'mm',format:pageSizeKey==='fit'?[docW,docH]:pageSizeKey});
       else pdf.addPage(pageSizeKey==='fit'?[docW,docH]:pageSizeKey,docW>docH?'landscape':'portrait');
-      const margin=10,maxW=docW-margin*2,maxH=docH-margin*2;
-      const scale=Math.min(maxW/(imgW*.2645),maxH/(imgH*.2645));
-      const fw=imgW*.2645*scale,fh=imgH*.2645*scale,fx=(docW-fw)/2,fy=(docH-fh)/2;
+      const margin=8,maxW=docW-margin*2,maxH=docH-margin*2;
+      const sc=Math.min(maxW/(imgW*.2645),maxH/(imgH*.2645));
+      const fw=imgW*.2645*sc,fh=imgH*.2645*sc,fx=(docW-fw)/2,fy=(docH-fh)/2;
       pdf.addImage(dataURL,'JPEG',fx,fy,fw,fh);
     }
-    const pdfBlob = pdf.output('blob');
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    if(isIOS && navigator.share){
-      const file = new File([pdfBlob],'スキャン.pdf',{type:'application/pdf'});
+    const pdfBlob=pdf.output('blob');
+    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+    if(isIOS&&navigator.share){
+      const file=new File([pdfBlob],'スキャン.pdf',{type:'application/pdf'});
       await navigator.share({files:[file],title:'スキャン.pdf'});
       showToast('共有シートを開きました！','success');
     } else {
       const url=URL.createObjectURL(pdfBlob);
-      const a=document.createElement('a'); a.href=url; a.download='スキャン.pdf'; a.click();
+      const a=document.createElement('a');a.href=url;a.download='スキャン.pdf';a.click();
       setTimeout(()=>URL.revokeObjectURL(url),3000);
       showToast('PDFを保存しました！','success');
     }
-  } catch(e) { showToast('PDF生成に失敗しました'); console.error(e); }
+  } catch(e){showToast('PDF生成に失敗しました');console.error(e);}
   hideProcessing();
 }
 
 // ── UIヘルパー ──
-function showProcessing(msg){processingMsg.textContent=msg||'処理中...';processingEl.classList.add('show');}
-function hideProcessing(){processingEl.classList.remove('show');}
+function showProcessing(msg){document.getElementById('processingMsg').textContent=msg||'処理中...';document.getElementById('processing').classList.add('show');}
+function hideProcessing(){document.getElementById('processing').classList.remove('show');}
 function showToast(msg,type){
   const t=document.getElementById('toast');
-  t.textContent=msg; t.className='toast show'+(type?' '+type:'');
-  clearTimeout(t._to); t._to=setTimeout(()=>t.classList.remove('show'),3000);
+  t.textContent=msg;t.className='toast show'+(type?' '+type:'');
+  clearTimeout(t._to);t._to=setTimeout(()=>t.classList.remove('show'),3000);
 }
 </script>
 </body>
